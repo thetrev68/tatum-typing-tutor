@@ -3,16 +3,16 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const pwaManifest = {
-  name: "Tatum's Typing Adventure",
-  short_name: 'Tatum Typing',
-  description: 'A cozy typing and sight-reading adventure for kids that runs great on Chromebooks and offline.',
+  name: 'Critter Rescue',
+  short_name: 'Critter Rescue',
+  description: 'Type eight words to follow the trail and rescue a critter.',
   id: '/tatum-typing-tutor/',
   start_url: '/tatum-typing-tutor/',
   scope: '/tatum-typing-tutor/',
   display: 'standalone',
   display_override: ['standalone', 'browser'],
-  background_color: '#fff7ed',
-  theme_color: '#f97316',
+  background_color: '#eff8ee',
+  theme_color: '#07513b',
   orientation: 'portrait',
   categories: ['education', 'games', 'kids'],
   icons: [

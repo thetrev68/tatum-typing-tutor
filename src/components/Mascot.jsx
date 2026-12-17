@@ -35,7 +35,7 @@ export const Mascot = ({ mood = 'neutral', size = 200 }) => {
   const { eyeY, mouthPath, color, bounce } = getMoodStyles();
 
   return (
-    <div className={`${bounce} transition-all duration-300`}>
+    <div className={`${bounce} motion-reduce:animate-none transition-all duration-300`}>
       <svg
         width={size}
         height={size}

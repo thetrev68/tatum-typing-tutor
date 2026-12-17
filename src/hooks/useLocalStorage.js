@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
  * Custom hook for persisting state to localStorage
  * Automatically syncs state with localStorage on changes
  */
-export const useLocalStorage = (key, initialValue) => {
+const useLocalStorage = (key, initialValue) => {
   // Get initial value from localStorage or use provided initial value
   const [storedValue, setStoredValue] = useState(() => {
     try {
@@ -18,16 +18,15 @@ export const useLocalStorage = (key, initialValue) => {
 
   // Update localStorage whenever value changes
   const setValue = useCallback((value) => {
-    try {
-      // Allow value to be a function like useState
-      setStoredValue(currentValue => {
-        const valueToStore = value instanceof Function ? value(currentValue) : value;
+    setStoredValue(currentValue => {
+      const valueToStore = typeof value === 'function' ? value(currentValue) : value;
+      try {
         window.localStorage.setItem(key, JSON.stringify(valueToStore));
-        return valueToStore;
-      });
-    } catch (error) {
-      console.warn(`Error setting localStorage key "${key}":`, error);
-    }
+      } catch (error) {
+        console.warn(`Error setting localStorage key "${key}":`, error);
+      }
+      return valueToStore;
+    });
   }, [key]);
 
   return [storedValue, setValue];
@@ -84,17 +83,14 @@ export const useGameStats = () => {
  */
 export const usePreferences = () => {
   const [preferences, setPreferences] = useLocalStorage('tatum-typing-preferences', {
-    lastSelectedPath: 'kindergarten',
-    soundEnabled: true,
-    wordsPerGame: 15,
     showKeyboardHints: true,
-    playerName: 'Tatum',
-    showUpperCaseKeyboard: false
+    showUpperCaseKeyboard: false,
+    musicEnabled: true
   });
 
-  const updatePreference = useCallback((key, value) => {
-    setPreferences(prev => ({ ...prev, [key]: value }));
-  }, [setPreferences]);
+  const toggleMusic = () => {
+    setPreferences(previous => ({ ...previous, musicEnabled: previous.musicEnabled === false }));
+  };
 
-  return { preferences, updatePreference, setPreferences };
+  return { preferences, toggleMusic };
 };

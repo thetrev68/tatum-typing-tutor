@@ -1,9 +1,11 @@
 # Claude Context: Tatum's Typing Adventure
 
 ## Project Overview
+
 A personalized, browser-based typing and sight-reading game for K-1 students, optimized for Chromebooks and mobile devices. The app teaches kindergarteners and 1st graders how to type and sight-read simultaneously using immediate audio-visual feedback. Features a warm amber/orange theme with prominent "TATUM'S" branding for personalization.
 
 ## Core Design Principles
+
 - **Zero Assets:** All graphics use programmatic SVGs; all audio uses Web Audio API + SpeechSynthesis API
 - **Offline-First:** Designed to run on low-spec Chromebooks, tablets, and phones without internet
 - **Immediate Feedback:** Real-time audio and visual responses to user input
@@ -12,13 +14,15 @@ A personalized, browser-based typing and sight-reading game for K-1 students, op
 - **Mobile-Responsive:** Fully responsive design from 320px (mobile) to 1920px+ (desktop)
 
 ## Tech Stack
+
 - **Frontend:** React 18 + Vite
 - **Styling:** Tailwind CSS v4 (using `@tailwindcss/postcss` adapter)
 - **Language:** JavaScript (ES6+)
 - **No External Assets:** Programmatic generation only
 
 ## Project Structure
-```
+
+```text
 src/
 ├── components/          # Visual UI elements
 │   ├── Keyboard.jsx              # Responsive on-screen keyboard (highlights next key)
@@ -46,22 +50,26 @@ public/
 ## Key Systems
 
 ### 1. Typing Engine ([useTypingEngine.js](src/hooks/useTypingEngine.js))
+
 - **Input:** Listens to global `window.keydown` events
 - **Logic:** Compares `event.key` against `targetWord[cursorIndex]`
 - **State:** Manages cursor position (0 to word.length)
 - **Feedback:** Triggers callbacks (`onCorrect`, `onError`, `onComplete`)
 
 ### 2. Audio System ([useGameSounds.js](src/hooks/useGameSounds.js))
+
 - **SFX:** Uses AudioContext oscillators (Sine/Sawtooth waves) for feedback
 - **Voice:** Wraps `window.speechSynthesis` to pronounce words
 - **Zero Files:** All audio generated at runtime
 
 ### 3. Visual Hint System ([Keyboard.jsx](src/components/Keyboard.jsx))
+
 - Receives `targetLetter` prop from App
 - Highlights the specific key needed next (Yellow/Bounce animation)
 - Visual QWERTY keyboard display
 
 ### 4. Mobile Input Handler ([MobileInput.jsx](src/components/MobileInput.jsx))
+
 - Detects mobile devices and activates keyboard
 - Shows tap prompt overlay on game start
 - Handles both physical and virtual keyboard input
@@ -69,23 +77,27 @@ public/
 - Converts mobile input events to keyboard events for typing engine
 
 ### 5. Game State Machine ([App.jsx](src/App.jsx))
+
 - **States:** `menu` (start screen) | `playing` (active game) | `win` (completion screen)
 - **Word Flow:** Random word → User types → Success audio → Next word
 - **Streak System:** Counts consecutive perfect words (no errors)
 - **Adaptive Difficulty:** Automatically adjusts word difficulty based on performance
 
 ### 6. Difficulty Progression ([useDifficultyProgression.js](src/hooks/useDifficultyProgression.js))
+
 - Tracks accuracy and adjusts difficulty dynamically
 - Provides visual feedback for level changes
 - Maintains balanced challenge for optimal learning
 - Progresses through 9 levels: letters, twoLetter, cvc, kindergarten, firstGrade, secondGrade, animals, colors, family
 
 ### 7. Local Storage ([useLocalStorage.js](src/hooks/useLocalStorage.js))
+
 - Persists game statistics (games played, words typed, accuracy)
 - Saves user preferences (last selected word path, words per game)
 - Uses React hooks with proper memoization to prevent race conditions
 
 ## Completed Features
+
 - [x] Dynamic typing validation with real-time feedback
 - [x] Visual feedback (Green correct / Orange current / Red shake error)
 - [x] Audio feedback (TTS + synthesized SFX with letter pronunciation)
@@ -106,6 +118,7 @@ public/
 ## Design System
 
 ### Color Palette (Warm Theme)
+
 - **Primary Background:** `bg-linear-to-br from-amber-100 via-orange-50 to-yellow-100`
 - **Game Board:** `bg-linear-to-b from-white to-orange-50` with `border-orange-300`
 - **Branding:** `text-orange-500` with `text-amber-700` subtitle
@@ -116,6 +129,7 @@ public/
 - **Error:** `text-red-500` (shake animation)
 
 ### Responsive Breakpoints
+
 - **Mobile:** < 640px (sm:)
 - **Tablet:** 640px - 768px
 - **Desktop:** > 768px (md:)
@@ -123,6 +137,7 @@ public/
 Uses Tailwind responsive classes: `text-5xl sm:text-7xl md:text-9xl`
 
 ## Development Commands
+
 ```bash
 npm install          # Install dependencies
 npm run dev          # Start dev server (Vite)
@@ -134,11 +149,13 @@ npm run lint         # ESLint check
 ## Design Constraints
 
 ### Performance
+
 - Must run smoothly on low-spec Chromebooks
 - No heavy asset downloads
 - Minimal dependencies
 
 ### UX Requirements
+
 - Large touch/click targets for small hands (touch-friendly on mobile)
 - High contrast colors with warm amber/orange theme
 - Clear audio pronunciation with adjustable speech rate
@@ -147,6 +164,7 @@ npm run lint         # ESLint check
 - ADHD-friendly: high contrast, warm colors, clear visual hierarchy
 
 ### Code Style
+
 - Functional React with hooks (no class components)
 - Component composition over prop drilling
 - Custom hooks for complex logic (properly memoized with useCallback)
@@ -157,25 +175,32 @@ npm run lint         # ESLint check
 ## Common Tasks for Claude
 
 ### Adding New Words
+
 Edit [src/data/words.js](src/data/words.js) - organized by grade level (kindergarten, firstGrade)
 
 ### Adjusting Audio
+
 Modify [src/hooks/useGameSounds.js](src/hooks/useGameSounds.js) - oscillator frequencies, speech rate, volume
 
 ### Changing Visual Feedback
+
 Edit [src/components/WordDisplay.jsx](src/components/WordDisplay.jsx) - letter colors, animations, shake effects
 
 ### Modifying Typing Logic
+
 Update [src/hooks/useTypingEngine.js](src/hooks/useTypingEngine.js) - validation rules, cursor behavior
 
 ### Styling Changes
+
 Use Tailwind classes in components - v4 syntax with `@tailwindcss/postcss` adapter
+
 - Use `bg-linear-to-*` instead of `bg-gradient-to-*` (Tailwind v4)
 - Maintain warm color palette: amber, orange, yellow tones
 - Use responsive classes: `text-5xl sm:text-7xl md:text-9xl`
 - Add touch feedback: `hover:` and `active:` states
 
 ### Making Components Mobile-Responsive
+
 1. Add responsive text sizing: `text-sm sm:text-base md:text-lg`
 2. Add responsive spacing: `p-2 sm:p-4 md:p-6`
 3. Add responsive layout: `flex-col sm:flex-row`
@@ -183,6 +208,7 @@ Use Tailwind classes in components - v4 syntax with `@tailwindcss/postcss` adapt
 5. Test on mobile viewports (320px minimum)
 
 ## Important Notes
+
 - All audio must remain programmatic (no MP3/WAV files)
 - All graphics must remain SVG-based (no PNG/JPG, except favicon.svg)
 - Keep bundle size minimal for Chromebook performance
@@ -193,6 +219,7 @@ Use Tailwind classes in components - v4 syntax with `@tailwindcss/postcss` adapt
 - Keep warm amber/orange theme consistent across all components
 
 ## Known Issues / Considerations
+
 - Speech API voice quality varies by browser/OS
 - Some Chromebooks may have delayed audio synthesis
 - Mobile devices need special handling for speech synthesis initialization
@@ -200,6 +227,7 @@ Use Tailwind classes in components - v4 syntax with `@tailwindcss/postcss` adapt
 - localStorage must be wrapped with error handling for browser compatibility
 
 ## Related Documentation
+
 - [README.md](README.md) - Project overview and setup
 - [ARCHITECTURE.md](ARCHITECTURE.md) - Detailed system design
 - [ROADMAP.md](ROADMAP.md) - Development phases and task list

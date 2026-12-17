@@ -1,227 +1,216 @@
-import { useCallback, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
-export const useGameSounds = () => {
-  // We use a ref to hold the audio context so it persists between renders
-  const audioCtxRef = useRef(null);
+// The Web Speech API exposes voice names and languages, but no gender field.
+const femaleVoiceName = /\b(?:female|samantha|karen|victoria|zira|jenny|aria|hazel)\b|^google us english$/i;
 
-  const initAudio = useCallback(() => {
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+function speak(text, rate, pitch = 1) {
+  const synth = window.speechSynthesis;
+  if (!synth || !window.SpeechSynthesisUtterance) return;
+
+  const voices = synth.getVoices().filter(voice =>
+    /^en(?:-|$)/i.test(voice.lang) && femaleVoiceName.test(voice.name)
+  );
+  const isAmericanEnglish = voice => voice.lang.toLowerCase() === 'en-us';
+  const voice = voices.find(voice => voice.localService && isAmericanEnglish(voice))
+    ?? voices.find(voice => voice.localService)
+    ?? voices.find(isAmericanEnglish)
+    ?? voices[0];
+
+  const utterance = new window.SpeechSynthesisUtterance(text);
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice?.lang ?? 'en-US';
+  utterance.rate = rate;
+  utterance.pitch = pitch;
+
+  synth.cancel();
+  synth.speak(utterance);
+}
+
+const MUSIC_LEVEL = 0.085;
+const QUIET_MUSIC_LEVEL = 0.028;
+const BEAT_SECONDS = 0.6;
+const MUSIC_BARS = [
+  { bass: [48, 55], melody: [72, 76, 79, 76] },
+  { bass: [45, 52], melody: [72, 76, 81, 79] },
+  { bass: [41, 48], melody: [72, 77, 81, 77] },
+  { bass: [43, 50], melody: [71, 74, 79, 74] }
+];
+const VICTORY_NOTES = [
+  [523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12],
+  [1047, 0.36, 0.25], [784, 0.65, 0.12], [1047, 0.77, 0.35]
+];
+
+function playNote(context, frequency, duration, {
+  delay = 0, volume = 0.1, type = 'triangle', endFrequency = frequency
+} = {}) {
+  const start = context.currentTime + delay;
+  const end = start + duration;
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  if (endFrequency !== frequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, end);
+  envelope.gain.setValueAtTime(0.001, start);
+  envelope.gain.linearRampToValueAtTime(volume, start + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.001, end);
+  oscillator.connect(envelope);
+  envelope.connect(context.destination);
+
+  oscillator.start(start);
+  oscillator.stop(end);
+}
+
+function makeMusicBuffer(context) {
+  const sampleRate = 22050;
+  const barLength = 4 * BEAT_SECONDS;
+  const buffer = context.createBuffer(1, Math.round(MUSIC_BARS.length * barLength * sampleRate), sampleRate);
+  const samples = buffer.getChannelData(0);
+
+  const addNote = (midiNote, start, duration, volume, attack) => {
+    const phaseStep = 2 * Math.PI * 440 * 2 ** ((midiNote - 69) / 12) / sampleRate;
+    const first = Math.round(start * sampleRate);
+    const length = Math.round(duration * sampleRate);
+    for (let sample = 0; sample < length; sample += 1) {
+      const phase = sample * phaseStep;
+      const fade = Math.min(1, sample / (attack * sampleRate)) * (1 - sample / length) ** 2;
+      samples[first + sample] += volume * fade * (Math.sin(phase) + 0.15 * Math.sin(phase * 2));
     }
-    // Resume context if suspended (browser autoplay policy)
-    if (audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
-    }
+  };
+
+  MUSIC_BARS.forEach(({ bass, melody }, index) => {
+    const start = index * barLength;
+    bass.forEach(note => addNote(note, start, 2.3, 0.18, 0.14));
+    melody.forEach((note, beat) => addNote(note, start + beat * BEAT_SECONDS, 0.55, 0.33, 0.04));
+  });
+  return buffer;
+}
+
+function startMusic(audio) {
+  if (audio.music) return;
+  const { context } = audio;
+  const source = context.createBufferSource();
+  const volume = context.createGain();
+  const now = context.currentTime;
+
+  audio.musicBuffer ??= makeMusicBuffer(context);
+  source.buffer = audio.musicBuffer;
+  source.loop = true;
+  source.connect(volume);
+  volume.connect(context.destination);
+  volume.gain.setValueAtTime(0, now);
+  if (audio.quietUntil > now) {
+    volume.gain.setTargetAtTime(QUIET_MUSIC_LEVEL, now, 0.04);
+  }
+  volume.gain.setTargetAtTime(MUSIC_LEVEL, Math.max(now, audio.quietUntil), 0.16);
+  source.start();
+  audio.music = { source, volume };
+}
+
+function stopMusic(audio) {
+  if (!audio?.music) return;
+  const { source, volume } = audio.music;
+  const now = audio.context.currentTime;
+  volume.gain.cancelScheduledValues(now);
+  volume.gain.setTargetAtTime(0, now, 0.02);
+  source.stop(now + 0.1);
+  audio.music = null;
+}
+
+function duckMusic(audio, seconds) {
+  if (!audio) return;
+  const now = audio.context.currentTime;
+  audio.quietUntil = Math.max(audio.quietUntil, now + seconds);
+  if (audio.music) {
+    const level = audio.music.volume.gain;
+    level.cancelScheduledValues(now);
+    level.setTargetAtTime(QUIET_MUSIC_LEVEL, now, 0.03);
+    level.setTargetAtTime(MUSIC_LEVEL, audio.quietUntil, 0.14);
+  }
+}
+
+export const useGameSounds = (musicEnabled) => {
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    window.speechSynthesis?.getVoices();
+    return () => {
+      const audio = audioRef.current;
+      audioRef.current = null;
+      audio?.context.close().catch(() => {});
+    };
   }, []);
 
-  const playTone = useCallback((freq, type, duration) => {
-    try {
-      initAudio();
-      const ctx = audioCtxRef.current;
+  useEffect(() => {
+    if (!musicEnabled) return;
 
-      // Extra resume for mobile browsers
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-
-      // Volume envelope (fade out to avoid clicking sound)
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-    } catch (error) {
-      console.warn('Audio playback failed:', error);
-    }
-  }, [initAudio]);
-
-  const speakWord = useCallback((text) => {
-    // Cancel any current speech so they don't stack up
-    window.speechSynthesis.cancel();
-
-    // Pronunciation helper - provide phonetic alternatives for words that are often mispronounced
-    const pronunciationMap = {
-      "TATUM'S Typing Adventure": "Tay-tums Typing Adventure",
-      "TATUM'S": "Tay-tum's"
+    const updateMusic = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (document.hidden) stopMusic(audio);
+      else startMusic(audio);
     };
 
-    // Use phonetic version if available, otherwise use original text
-    const spokenText = pronunciationMap[text] || text;
+    updateMusic();
+    document.addEventListener('visibilitychange', updateMusic);
+    return () => {
+      document.removeEventListener('visibilitychange', updateMusic);
+      stopMusic(audioRef.current);
+    };
+  }, [musicEnabled]);
 
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.rate = 0.8; // Slower for kids
-    utterance.pitch = 1.2; // Higher pitch for friendlier voice
-    utterance.volume = 1.0; // Full volume
+  const getAudio = () => {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return null;
 
-    // Try to select a child-friendly voice
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length > 0) {
-      // Prefer female voices or higher-pitched voices (better for kids)
-      const preferredVoice = voices.find(voice =>
-        voice.name.includes('Female') ||
-        voice.name.includes('Samantha') ||
-        voice.name.includes('Karen') ||
-        voice.name.includes('Victoria') ||
-        voice.name.includes('Google US English')
-      );
-
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
+    if (!audioRef.current) {
+      try {
+        audioRef.current = { context: new AudioContext(), quietUntil: 0 };
+      } catch {
+        return null;
       }
     }
+    const audio = audioRef.current;
+    if (audio.context.state === 'suspended') audio.context.resume().catch(() => {});
+    return audio;
+  };
 
-    window.speechSynthesis.speak(utterance);
-  }, []);
+  const speakWord = (text) => {
+    duckMusic(audioRef.current, Math.max(0.42, text.length * 0.12));
+    speak(text, 0.8);
+  };
 
-  // Level-up fanfare - shorter celebratory melody for difficulty increase
-  const playLevelUp = useCallback(() => {
-    try {
-      initAudio();
-      const ctx = audioCtxRef.current;
+  const playWordCheer = () => {
+    const audio = getAudio();
+    if (!audio) return;
+    duckMusic(audio, 0.32);
+    playNote(audio.context, 410, 0.24, { endFrequency: 810, volume: 0.13 });
+    playNote(audio.context, 740, 0.18, { delay: 0.09, endFrequency: 1060, volume: 0.06, type: 'sine' });
+  };
 
-      // Resume if suspended
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      // Short ascending melody - "Level up!" sound
-      const melody = [
-        { freq: 523, time: 0, duration: 0.1 },       // C
-        { freq: 659, time: 0.1, duration: 0.1 },     // E
-        { freq: 784, time: 0.2, duration: 0.15 },    // G (held slightly)
-      ];
-
-      melody.forEach(({ freq, time, duration }) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle'; // Warm sound
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + time);
-
-        // Volume envelope
-        gain.gain.setValueAtTime(0, ctx.currentTime + time);
-        gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + time + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + time + duration);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + time);
-        osc.stop(ctx.currentTime + time + duration);
+  const playVictory = (message) => {
+    const audio = getAudio();
+    if (audio) {
+      VICTORY_NOTES.forEach(([note, delay, duration]) => {
+        playNote(audio.context, note, duration, { delay, volume: 0.16 });
       });
-    } catch (error) {
-      console.warn('Level up sound failed:', error);
+      playNote(audio.context, 392, 0.25, { delay: 0.36, type: 'sine' });
+      playNote(audio.context, 659, 0.35, { delay: 0.77, type: 'sine' });
     }
-  }, [initAudio]);
-
-  // Victory fanfare - upbeat celebratory melody
-  const playVictory = useCallback(() => {
-    try {
-      initAudio();
-      const ctx = audioCtxRef.current;
-
-      // Resume if suspended
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      // Extended victory melody - "Ta-da!" fanfare
-      const melody = [
-        { freq: 523, time: 0, duration: 0.12 },       // C
-        { freq: 659, time: 0.12, duration: 0.12 },    // E
-        { freq: 784, time: 0.24, duration: 0.12 },    // G
-        { freq: 1047, time: 0.36, duration: 0.25 },   // High C
-        { freq: 784, time: 0.65, duration: 0.12 },    // G
-        { freq: 1047, time: 0.77, duration: 0.35 }    // High C (held)
-      ];
-
-      melody.forEach(({ freq, time, duration }) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle'; // Warmer sound for celebration
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + time);
-
-        // Volume envelope with attack and release
-        gain.gain.setValueAtTime(0, ctx.currentTime + time);
-        gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + time + 0.02); // Attack
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + time + duration); // Release
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + time);
-        osc.stop(ctx.currentTime + time + duration);
-      });
-
-      // Add harmony for richer sound
-      const harmony = [
-        { freq: 392, time: 0.36, duration: 0.25 },    // G (below high C)
-        { freq: 659, time: 0.77, duration: 0.35 }     // E (harmony)
-      ];
-
-      harmony.forEach(({ freq, time, duration }) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + time);
-
-        gain.gain.setValueAtTime(0, ctx.currentTime + time);
-        gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + time + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + time + duration);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + time);
-        osc.stop(ctx.currentTime + time + duration);
-      });
-    } catch (error) {
-      console.warn('Victory sound failed:', error);
-    }
-
-    // Enthusiastic victory speech with higher pitch
-    setTimeout(() => {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance('Awesome job! You won!');
-      utterance.rate = 1.0; // Faster, more excited
-      utterance.pitch = 1.4; // Higher pitch for excitement
-      utterance.volume = 1.0;
-
-      // Try to select a child-friendly voice
-      const voices = window.speechSynthesis.getVoices();
-      if (voices.length > 0) {
-        const preferredVoice = voices.find(voice =>
-          voice.name.includes('Female') ||
-          voice.name.includes('Samantha') ||
-          voice.name.includes('Karen') ||
-          voice.name.includes('Victoria')
-        );
-        if (preferredVoice) {
-          utterance.voice = preferredVoice;
-        }
-      }
-
-      window.speechSynthesis.speak(utterance);
-    }, 1200); // Wait for melody to finish
-  }, [initAudio]);
+    return window.setTimeout(() => speak(message, 1, 1.1), 1200);
+  };
 
   return {
-    playSuccess: () => playTone(600, 'sine', 0.2), // High Ding
-    playError: () => playTone(150, 'sawtooth', 0.4), // Low Buzz
-    playKeyClick: () => playTone(800, 'triangle', 0.05), // Short click
-    playLevelUp, // Level-up fanfare for difficulty increase
-    playVictory, // Victory fanfare for win screen
+    playWordCheer,
+    playError: () => {
+      const audio = getAudio();
+      if (audio) playNote(audio.context, 150, 0.4, { type: 'sawtooth' });
+    },
+    playKeyClick: () => {
+      const audio = getAudio();
+      if (audio) playNote(audio.context, 800, 0.05);
+    },
+    playVictory,
     speakWord
   };
 };

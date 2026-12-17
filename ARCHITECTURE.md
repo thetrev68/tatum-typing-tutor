@@ -1,6 +1,7 @@
 # Architecture & Design
 
 ## Directory Structure
+
 ```text
 src/
 ├── components/       # Visual UI elements

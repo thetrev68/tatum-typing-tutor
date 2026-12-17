@@ -1,66 +1,63 @@
-export const WinScreen = ({ wordsCompleted, perfectWords, onPlayAgain, onMenu }) => {
+const confettiColors = ['#fbbf24', '#f97316', '#22c55e', '#0ea5e9', '#a855f7', '#ec4899'];
+const confettiPieces = Array.from({ length: 64 }, (_, index) => ({
+  left: `${(index + 0.5) / 64 * 100}%`,
+  backgroundColor: confettiColors[index % confettiColors.length],
+  '--confetti-drift': `${index * 53 % 201 - 100}px`,
+  '--confetti-spin': `${(index % 2 ? -1 : 1) * (300 + index * 31 % 490)}deg`,
+  '--confetti-delay': `${index * 17 % 31 * 0.025}s`,
+  '--confetti-duration': `${2.1 + index * 11 % 10 * 0.14}s`
+}));
+
+export const WinScreen = ({ wordsCompleted, perfectWords, rescueCritter, onPlayAgain, onMenu }) => {
   return (
-    <div className="flex flex-col items-center justify-center space-y-4 sm:space-y-8 animate-in px-4 overflow-y-auto max-h-full py-4">
-      {/* Celebration Banner */}
-      <div className="text-center space-y-2 sm:space-y-4">
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-linear-to-r from-yellow-400 via-pink-500 to-purple-600 animate-bounce">
-          🎉 AMAZING! 🎉
-        </h1>
-        <p className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-700">
-          You typed {wordsCompleted} words!
-        </p>
-        {perfectWords > 0 && (
-          <p className="text-lg sm:text-xl md:text-2xl font-bold text-green-600">
-            ⭐ {perfectWords} perfect {perfectWords === 1 ? 'word' : 'words'}! ⭐
-          </p>
-        )}
+    <>
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-10 overflow-hidden motion-reduce:hidden">
+        {confettiPieces.map((style, index) => (
+          <span key={index} className="confetti-piece" style={style} />
+        ))}
       </div>
-
-      {/* Animated Stars */}
-      <div className="relative w-48 h-48 sm:w-64 sm:h-64">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-6xl sm:text-9xl animate-spin-slow">🌟</div>
+      <div className="flex flex-col items-center gap-4 px-4 py-5 motion-safe:animate-in sm:gap-6 sm:py-10">
+        <div className="text-center">
+          <h2 className="rescue-title text-3xl font-black text-emerald-950 sm:text-5xl">
+            You rescued the {rescueCritter.name}!
+          </h2>
+          <p className="mt-2 text-xl font-bold text-emerald-950 sm:text-2xl">
+            You typed {wordsCompleted} words!
+          </p>
+          {perfectWords > 0 && (
+            <p className="mt-1 text-lg font-bold text-emerald-800">
+              <span aria-hidden="true">⭐ </span>{perfectWords} perfect {perfectWords === 1 ? 'word' : 'words'}!
+            </p>
+          )}
         </div>
-        <div className="absolute top-0 left-0 text-3xl sm:text-5xl animate-bounce" style={{ animationDelay: '0.1s' }}>⭐</div>
-        <div className="absolute top-0 right-0 text-3xl sm:text-5xl animate-bounce" style={{ animationDelay: '0.2s' }}>✨</div>
-        <div className="absolute bottom-0 left-0 text-3xl sm:text-5xl animate-bounce" style={{ animationDelay: '0.3s' }}>💫</div>
-        <div className="absolute bottom-0 right-0 text-3xl sm:text-5xl animate-bounce" style={{ animationDelay: '0.4s' }}>🎊</div>
-      </div>
 
-      {/* Encouraging Messages */}
-      <div className="text-center space-y-2">
-        {wordsCompleted >= 20 && (
-          <p className="text-base sm:text-xl font-bold text-purple-600 animate-pulse">
-            🏆 SUPER STAR READER! 🏆
-          </p>
-        )}
-        {wordsCompleted >= 10 && wordsCompleted < 20 && (
-          <p className="text-base sm:text-xl font-bold text-blue-600 animate-pulse">
-            🌟 FANTASTIC JOB! 🌟
-          </p>
-        )}
-        {wordsCompleted < 10 && (
-          <p className="text-base sm:text-xl font-bold text-green-600 animate-pulse">
-            👏 GREAT WORK! 👏
-          </p>
-        )}
-      </div>
+        <div aria-hidden="true" className="rescue-scene relative isolate grid size-36 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-emerald-800 bg-emerald-950 sm:size-48">
+          <div className="text-7xl sm:text-8xl">
+            {rescueCritter.emoji}
+          </div>
+          <span className="absolute top-3 left-4 text-xl motion-safe:animate-bounce sm:text-3xl">⭐</span>
+          <span className="absolute top-4 right-3 text-xl motion-safe:animate-bounce sm:text-3xl">✨</span>
+          <span className="absolute bottom-4 left-4 text-lg motion-safe:animate-bounce sm:text-2xl">✨</span>
+          <span className="absolute right-4 bottom-4 text-lg motion-safe:animate-bounce sm:text-2xl">⭐</span>
+        </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-4 sm:px-0">
-        <button
-          onClick={onPlayAgain}
-          className="px-8 py-4 sm:px-10 sm:py-5 bg-green-500 hover:bg-green-400 active:bg-green-600 text-white rounded-full text-xl sm:text-2xl md:text-3xl font-black shadow-[0_4px_0_rgb(21,128,61)] active:shadow-none active:translate-y-1 transition-all"
-        >
-          🎮 PLAY AGAIN
-        </button>
-        <button
-          onClick={onMenu}
-          className="px-8 py-4 sm:px-10 sm:py-5 bg-orange-500 hover:bg-orange-400 active:bg-orange-600 text-white rounded-full text-xl sm:text-2xl md:text-3xl font-black shadow-[0_4px_0_rgb(194,65,12)] active:shadow-none active:translate-y-1 transition-all"
-        >
-          🏠 MENU
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={onPlayAgain}
+            className="rounded-full bg-emerald-800 px-6 py-3 text-lg font-black text-white shadow-[0_4px_0_#064e3b] transition-colors hover:bg-emerald-700 active:translate-y-1 active:shadow-none sm:text-xl"
+          >
+            Rescue Another
+          </button>
+          <button
+            type="button"
+            onClick={onMenu}
+            className="rounded-full border-2 border-emerald-200 bg-white px-6 py-3 text-lg font-black text-emerald-950 transition-colors hover:bg-emerald-100 sm:text-xl"
+          >
+            Menu
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
