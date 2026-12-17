@@ -36,7 +36,7 @@ const useLocalStorage = (key, initialValue) => {
  * Hook for managing game statistics and high scores
  */
 export const useGameStats = () => {
-  const [stats, setStats] = useLocalStorage('tatum-typing-stats', {
+  const [stats, setStats] = useLocalStorage('critter-rescue-stats', {
     totalGamesPlayed: 0,
     totalWordsTyped: 0,
     totalPerfectWords: 0,
@@ -82,7 +82,7 @@ export const useGameStats = () => {
  * Hook for managing user preferences
  */
 export const usePreferences = () => {
-  const [preferences, setPreferences] = useLocalStorage('tatum-typing-preferences', {
+  const [preferences, setPreferences] = useLocalStorage('critter-rescue-preferences', {
     showKeyboardHints: true,
     showUpperCaseKeyboard: false,
     musicEnabled: true

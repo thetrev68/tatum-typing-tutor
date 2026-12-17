@@ -28,7 +28,9 @@ export const StatsDisplay = ({ stats, onReset }) => {
           </dl>
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              if (window.confirm('Reset all Critter Rescue stats on this browser?')) onReset();
+            }}
             className="mt-2 min-h-10 self-end rounded-lg px-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100 hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-emerald-800"
           >
             Reset All Stats

@@ -15,3 +15,14 @@ npm run dev
 ```
 
 Run `npm run lint` to check the source and `npm run build` for the production build.
+
+## Build for 3C Ranch
+
+Keep the game's editable source in this repository. Run `npm ci` and
+`npm run build:ranch` to produce `dist-ranch/`, built for the ranch site's
+`/critter-rescue/` path. Install the complete output directory at
+`3cranchtx/var/critter-rescue/` to enable the local Django page and footer link.
+The Ranch repository's `apps/game/README.md` covers its deployment and checks.
+
+The public game keeps scores and preferences in the current browser. Its
+offline worker caches the game files under `/critter-rescue/`.

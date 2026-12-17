@@ -25,6 +25,8 @@ export const useTypingEngine = (targetWord, onCorrect, onError, onComplete, hint
   }, [targetWord, cursor, hintsEnabled]);
 
   const handleKeyDown = useCallback((e) => {
+    if (e.repeat) return;
+
     // Leave shortcuts and keyboard activation of buttons to the browser.
     if (e.key.length > 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (e.key === ' ' && e.target instanceof HTMLButtonElement) return;

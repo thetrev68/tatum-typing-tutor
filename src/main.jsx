@@ -11,27 +11,19 @@ registerSW({
   },
 });
 
-// Add error boundary for debugging
-window.onerror = function(msg, _url, lineNo, columnNo, error) {
-  document.body.innerHTML = `<div style="padding: 20px; color: red; font-family: monospace;">
-    <h1>Error:</h1>
-    <p>${msg}</p>
-    <p>Line: ${lineNo}, Column: ${columnNo}</p>
-    <p>${error ? error.stack : ''}</p>
-  </div>`;
-  return false;
+const root = document.getElementById('root');
+const showGameError = (error) => {
+  console.error('Critter Rescue could not render:', error);
+  root.classList.add('game-status');
+  root.textContent = 'Critter Rescue couldn’t load. Reload the page to try again.';
 };
 
 try {
-  createRoot(document.getElementById('root')).render(
+  createRoot(root, { onUncaughtError: showGameError }).render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
 } catch (error) {
-  document.body.innerHTML = `<div style="padding: 20px; color: red; font-family: monospace;">
-    <h1>React Mount Error:</h1>
-    <p>${error.message}</p>
-    <pre>${error.stack}</pre>
-  </div>`;
+  showGameError(error);
 }

@@ -6,9 +6,6 @@ const pwaManifest = {
   name: 'Critter Rescue',
   short_name: 'Critter Rescue',
   description: 'Type eight words to follow the trail and rescue a critter.',
-  id: '/tatum-typing-tutor/',
-  start_url: '/tatum-typing-tutor/',
-  scope: '/tatum-typing-tutor/',
   display: 'standalone',
   display_override: ['standalone', 'browser'],
   background_color: '#eff8ee',
@@ -35,21 +32,29 @@ const pwaManifest = {
   ],
 }
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
-      manifest: pwaManifest,
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
-      },
-      devOptions: {
-        enabled: true,
-      },
-    }),
-  ],
-  base: '/tatum-typing-tutor/',
+export default defineConfig(({ mode }) => {
+  const ranch = mode === 'ranch'
+  const base = ranch ? '/critter-rescue/' : '/tatum-typing-tutor/'
+
+  return {
+    base,
+    plugins: [
+      react(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['favicon.svg'],
+        manifest: { ...pwaManifest, id: base, start_url: base, scope: base },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+          ...(ranch && {
+            inlineWorkboxRuntime: true,
+            modifyURLPrefix: { 'index.html': base },
+            navigateFallback: base,
+            navigateFallbackAllowlist: [/^\/critter-rescue\/$/],
+          }),
+        },
+        devOptions: { enabled: !ranch },
+      }),
+    ],
+  }
 })

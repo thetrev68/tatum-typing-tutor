@@ -4,6 +4,17 @@ body {
   background-color: #d9eee0;
 }
 
+.game-status {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+  background: #eff8ee;
+  color: #07513b;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
 .critter-page {
   background:
     radial-gradient(ellipse at 5% 126%, #b4d8bd 0 38%, transparent 38.3%),
