@@ -21,7 +21,8 @@ Run `npm run lint` to check the source and `npm run build` for the production bu
 Keep the game's editable source in this repository. Run `npm ci` and
 `npm run build:ranch` to produce `dist-ranch/`, built for the ranch site's
 `/critter-rescue/` path. Install the complete output directory at
-`3cranchtx/var/critter-rescue/` to enable the local Django page and footer link.
+`3cranchtx/var/games/critter-rescue/` to enable the game on the Ranch Games menu.
+**Back to Games** returns to `/games/` when online.
 The Ranch repository's `apps/game/README.md` covers its deployment and checks.
 
 The public game keeps scores and preferences in the current browser. Its

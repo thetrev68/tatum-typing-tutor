@@ -133,6 +133,14 @@ function App() {
 
   return (
     <main className="critter-page flex min-h-dvh w-full select-none flex-col items-center gap-4 px-2 py-3 sm:gap-6 sm:px-5 sm:py-6">
+      {import.meta.env.MODE === 'ranch' && (
+        <a
+          href="/games/"
+          className="flex min-h-11 items-center self-start rounded-lg px-2 font-bold text-emerald-950 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-emerald-800"
+        >
+          Back to Games
+        </a>
+      )}
       <h1>
         <button
           type="button"
